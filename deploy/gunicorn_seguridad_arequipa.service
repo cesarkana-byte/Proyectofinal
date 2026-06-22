@@ -1,0 +1,14 @@
+[Unit]
+Description=Gunicorn Proyecto Seguridad Arequipa
+After=network.target
+
+[Service]
+User=www-data
+Group=www-data
+WorkingDirectory=/var/www/seguridad_arequipa
+Environment="PATH=/var/www/seguridad_arequipa/venv/bin"
+ExecStart=/var/www/seguridad_arequipa/venv/bin/gunicorn --workers 3 --bind 127.0.0.1:8000 backend.wsgi:application
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

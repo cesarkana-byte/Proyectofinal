@@ -1,0 +1,33 @@
+# Python
+venv/
+env/
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Django
+*.sqlite3
+db.sqlite3
+media/
+staticfiles/
+
+# Variables secretas
+.env
+
+# Logs
+*.log
+
+# Sistema
+.DS_Store
+Thumbs.db
+
+# Node / React
+node_modules/
+dist/
+build/
+
+# Backups
+*.zip
+*.tar.gz
+*.bak
