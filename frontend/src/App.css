@@ -655,3 +655,91 @@ td select {
     min-height: 280px !important;
   }
 }
+.manage-users-button {
+  margin: 14px 0 20px 0;
+  width: fit-content;
+}
+
+/* Mejora visual para reportes generados */
+.reports-section {
+  grid-column: 1 / -1;
+}
+
+.reports-section .users-grid,
+.reports-section .cards-grid,
+.reports-section .list-grid,
+.reports-section .data-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 18px;
+}
+
+.reports-section .user-card,
+.reports-section .data-card,
+.reports-section .info-card,
+.reports-section .report-card,
+.reports-section article,
+.reports-section .card {
+  width: 100%;
+  max-width: 100%;
+}
+
+.report-detail {
+  margin-top: 12px;
+  padding: 18px;
+  max-height: 420px;
+  overflow: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  background: #f8fafc;
+  border: 1px solid #cbd5e1;
+  border-radius: 14px;
+  color: #0f172a;
+  font-family: Consolas, "Courier New", monospace;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.reports-section strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: 16px;
+}
+
+.reports-section small,
+.reports-section p {
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.manage-users-action {
+  margin: 16px 0 22px 0;
+}
+
+.manage-users-button {
+  width: fit-content;
+  padding: 12px 20px;
+  border-radius: 12px;
+  font-weight: 800;
+}
+
+.report-detail-box {
+  max-height: 360px;
+  overflow-y: auto;
+  white-space: pre-wrap;
+  word-break: break-word;
+  font-family: inherit;
+  font-size: 13px;
+  line-height: 1.45;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  padding: 12px;
+}
+
+@media (max-width: 768px) {
+  .report-detail-box {
+    max-height: 260px;
+  }
+}

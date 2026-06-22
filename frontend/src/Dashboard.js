@@ -1,77 +1,23 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Circle, MapContainer, Marker, Popup, TileLayer, useMap, useMapEvents } from 'react-leaflet';
-import L from 'leaflet';
-import 'leaflet/dist/leaflet.css';
 
-import markerIcon2x from 'leaflet/dist/images/marker-icon-2x.png';
-import markerIcon from 'leaflet/dist/images/marker-icon.png';
-import markerShadow from 'leaflet/dist/images/marker-shadow.png';
-
-delete L.Icon.Default.prototype._getIconUrl;
-
-L.Icon.Default.mergeOptions({
-  iconRetinaUrl: markerIcon2x,
-  iconUrl: markerIcon,
-  shadowUrl: markerShadow,
-});
-
-const DEFAULT_MAP_CENTER = [-16.398866, -71.536961];
-
-const DEFAULT_LOCATION = {
-  descripcion: '',
-  ubicacion: 'Plaza de Armas de Arequipa',
-  latitud: '-16.398866',
-  longitud: '-71.536961',
-};
-
-const MAP_STYLE = {
-  height: '380px',
-  width: '100%',
-  minHeight: '380px',
-};
+import {
+  DEFAULT_LOCATION,
+  DEFAULT_MAP_CENTER,
+} from './components/dashboard/mapConfig';
+import RoleFunctionsPanel from './components/dashboard/RoleFunctionsPanel';
+import StatsGrid from './components/dashboard/StatsGrid';
+import IncidenceFormPanel from './components/dashboard/IncidenceFormPanel';
+import SurveillanceMapPanel from './components/dashboard/SurveillanceMapPanel';
+import IncidencesTable from './components/dashboard/IncidencesTable';
+import UserManagementPanel from './components/dashboard/UserManagementPanel';
+import ReportsPanel from './components/dashboard/ReportsPanel';
+import PaymentPanel from './components/dashboard/PaymentPanel';
 
 function authHeaders(session) {
   return {
     'Content-Type': 'application/json',
     Authorization: `Bearer ${session.token}`,
   };
-}
-
-function ChangeMapCenter({ position }) {
-  const map = useMap();
-
-  useEffect(() => {
-    if (position) {
-      map.setView(position, 16);
-      setTimeout(() => {
-        map.invalidateSize();
-      }, 200);
-    }
-  }, [position, map]);
-
-  return null;
-}
-
-function FixMapSize() {
-  const map = useMap();
-
-  useEffect(() => {
-    setTimeout(() => {
-      map.invalidateSize();
-    }, 300);
-  }, [map]);
-
-  return null;
-}
-
-function MapClickSelector({ onSelect }) {
-  useMapEvents({
-    click(e) {
-      onSelect(e.latlng.lat, e.latlng.lng);
-    },
-  });
-
-  return null;
 }
 
 function Dashboard({ apiUrl, session, onLogout }) {
@@ -567,403 +513,66 @@ function Dashboard({ apiUrl, session, onLogout }) {
 
       {message && <div className="info-box">{message}</div>}
 
-      <section className="panel">
-        <h2>Funciones del usuario</h2>
-        <p className="hint">{roleInfo.descripcion}</p>
+      <RoleFunctionsPanel roleInfo={roleInfo} usuario={usuario} />
 
-        <div className="cards-list">
-          {roleInfo.funciones.map((funcion) => (
-            <div className="mini-card" key={funcion}>
-              <strong>{funcion}</strong>
-              <span>Función habilitada según el rol {usuario.rol}</span>
-            </div>
-          ))}
-        </div>
-      </section>
-
-      <div className="stats-grid">
-        {isAdmin && (
-          <div className="stat-card">
-            <span>Usuarios</span>
-            <strong>{dashboard?.totales?.usuarios ?? usuarios.length}</strong>
-          </div>
-        )}
-
-        <div className="stat-card">
-          <span>{isCitizen ? 'Mis reportes' : 'Incidencias'}</span>
-          <strong>{isAdmin ? dashboard?.totales?.incidencias ?? incidencias.length : incidenciasVisibles.length}</strong>
-        </div>
-
-        <div className="stat-card">
-          <span>Pendientes</span>
-          <strong>{isAdmin ? dashboard?.por_estado?.PENDIENTE ?? conteoEstados.PENDIENTE : conteoEstados.PENDIENTE}</strong>
-        </div>
-
-        <div className="stat-card">
-          <span>En atención</span>
-          <strong>{isAdmin ? dashboard?.por_estado?.EN_ATENCION ?? conteoEstados.EN_ATENCION : conteoEstados.EN_ATENCION}</strong>
-        </div>
-
-        <div className="stat-card">
-          <span>Atendidas</span>
-          <strong>{isAdmin ? dashboard?.por_estado?.ATENDIDA ?? conteoEstados.ATENDIDA : conteoEstados.ATENDIDA}</strong>
-        </div>
-      </div>
+      <StatsGrid
+        isAdmin={isAdmin}
+        isCitizen={isCitizen}
+        dashboard={dashboard}
+        usuarios={usuarios}
+        incidencias={incidencias}
+        incidenciasVisibles={incidenciasVisibles}
+        conteoEstados={conteoEstados}
+      />
 
       <div className="main-grid">
         {(isPolice || isCitizen) && (
-          <section className="panel">
-            <h2>{isCitizen ? 'Registrar reporte ciudadano' : 'Registrar incidencia policial'}</h2>
-
-            <form onSubmit={registerIncidencia} className="form-grid">
-              <label>Descripción</label>
-              <textarea
-                value={incidenciaForm.descripcion}
-                onChange={(e) =>
-                  setIncidenciaForm({
-                    ...incidenciaForm,
-                    descripcion: e.target.value,
-                  })
-                }
-                placeholder={isCitizen ? 'Describe el incidente que deseas reportar' : 'Describe la incidencia o emergencia'}
-                required
-              />
-
-              <label>Ubicación</label>
-
-              <div className="location-search-row">
-                <input
-                  value={incidenciaForm.ubicacion}
-                  onChange={(e) =>
-                    setIncidenciaForm({
-                      ...incidenciaForm,
-                      ubicacion: e.target.value,
-                    })
-                  }
-                  placeholder="Ejemplo: Av. Ejército, Arequipa"
-                  required
-                />
-
-                <button
-                  type="button"
-                  className="ghost-button no-margin"
-                  onClick={buscarUbicacion}
-                  disabled={searchingLocation}
-                >
-                  {searchingLocation ? 'Buscando...' : 'Buscar'}
-                </button>
-
-                <button
-                  type="button"
-                  className="ghost-button no-margin"
-                  onClick={detectarMiUbicacion}
-                  disabled={detectingLocation}
-                >
-                  {detectingLocation ? 'Detectando...' : 'Mi ubicación'}
-                </button>
-              </div>
-
-              <div className="map-help-box">
-                Puedes escribir una dirección, usar Mi ubicación, o hacer clic directamente en el mapa para seleccionar el punto exacto.
-              </div>
-
-              <div className="interactive-map-box" style={MAP_STYLE}>
-                <MapContainer
-                  center={mapCenter}
-                  zoom={15}
-                  scrollWheelZoom={true}
-                  className="leaflet-map"
-                  style={MAP_STYLE}
-                >
-                  <TileLayer
-                    attribution="&copy; OpenStreetMap"
-                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                  />
-
-                  <FixMapSize />
-                  <ChangeMapCenter position={mapCenter} />
-                  <MapClickSelector onSelect={seleccionarUbicacionMapa} />
-
-                  <Marker position={selectedPosition}>
-                    <Popup>
-                      Ubicación seleccionada para la incidencia.
-                    </Popup>
-                  </Marker>
-
-                  {locationAccuracy && (
-                    <Circle
-                      center={selectedPosition}
-                      radius={locationAccuracy}
-                    />
-                  )}
-                </MapContainer>
-              </div>
-
-              <div className="coords-grid">
-                <div>
-                  <label>Latitud</label>
-                  <input
-                    value={incidenciaForm.latitud}
-                    placeholder="Latitud"
-                    readOnly
-                  />
-                </div>
-
-                <div>
-                  <label>Longitud</label>
-                  <input
-                    value={incidenciaForm.longitud}
-                    placeholder="Longitud"
-                    readOnly
-                  />
-                </div>
-              </div>
-
-              <button className="primary-button">
-                {isCitizen ? 'Guardar reporte ciudadano' : 'Guardar incidencia policial'}
-              </button>
-            </form>
-          </section>
+          <IncidenceFormPanel
+            isCitizen={isCitizen}
+            incidenciaForm={incidenciaForm}
+            setIncidenciaForm={setIncidenciaForm}
+            registerIncidencia={registerIncidencia}
+            buscarUbicacion={buscarUbicacion}
+            detectarMiUbicacion={detectarMiUbicacion}
+            seleccionarUbicacionMapa={seleccionarUbicacionMapa}
+            searchingLocation={searchingLocation}
+            detectingLocation={detectingLocation}
+            mapCenter={mapCenter}
+            selectedPosition={selectedPosition}
+            locationAccuracy={locationAccuracy}
+          />
         )}
 
         {(isAdmin || isPolice) && (
-          <section className="panel">
-            <h2>Mapa de zonas de vigilancia</h2>
-
-            <p className="hint">
-              Se muestran las incidencias registradas con coordenadas obtenidas desde API externa.
-            </p>
-
-            <div className="interactive-map-box" style={MAP_STYLE}>
-              <MapContainer
-                center={
-                  incidenciasConCoordenadas.length > 0
-                    ? [
-                        Number(incidenciasConCoordenadas[0].latitud),
-                        Number(incidenciasConCoordenadas[0].longitud),
-                      ]
-                    : DEFAULT_MAP_CENTER
-                }
-                zoom={13}
-                scrollWheelZoom={true}
-                className="leaflet-map"
-                style={MAP_STYLE}
-              >
-                <TileLayer
-                  attribution="&copy; OpenStreetMap"
-                  url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                />
-
-                <FixMapSize />
-
-                {incidenciasConCoordenadas.map((item) => (
-                  <Marker
-                    key={item.id_incidencia}
-                    position={[
-                      Number(item.latitud),
-                      Number(item.longitud),
-                    ]}
-                  >
-                    <Popup>
-                      <strong>{item.descripcion}</strong>
-                      <br />
-                      {item.ubicacion}
-                      <br />
-                      Estado: {item.estado}
-                    </Popup>
-                  </Marker>
-                ))}
-              </MapContainer>
-            </div>
-
-            {incidenciasConCoordenadas.length === 0 && (
-              <div className="empty-map">
-                Todavía no existen incidencias con coordenadas para mostrar en el mapa.
-              </div>
-            )}
-          </section>
+          <SurveillanceMapPanel
+            incidenciasConCoordenadas={incidenciasConCoordenadas}
+          />
         )}
       </div>
 
-      <section className="panel">
-        <div className="section-title">
-          <h2>
-            {isAdmin && 'Incidencias y alertas del sistema'}
-            {isPolice && 'Alertas e incidencias policiales'}
-            {isCitizen && 'Estado de mis reportes'}
-          </h2>
-
-          {isAdmin && (
-            <button className="primary-button compact" onClick={generarReporte}>
-              Generar reporte
-            </button>
-          )}
-        </div>
-
-        <div className="table-wrap">
-          <table>
-            <thead>
-              <tr>
-                <th>ID</th>
-                <th>Descripción</th>
-                <th>Ubicación</th>
-                <th>Coordenadas</th>
-                <th>Estado</th>
-                <th>Usuario</th>
-                <th>Policía</th>
-                <th>Acciones</th>
-              </tr>
-            </thead>
-
-            <tbody>
-              {incidenciasVisibles.map((item) => (
-                <tr key={item.id_incidencia}>
-                  <td>{item.id_incidencia}</td>
-                  <td>{item.descripcion}</td>
-                  <td>{item.ubicacion}</td>
-                  <td>
-                    {item.latitud && item.longitud
-                      ? `${item.latitud}, ${item.longitud}`
-                      : 'Sin coordenadas'}
-                  </td>
-                  <td>
-                    <span className={`status ${item.estado}`}>
-                      {item.estado}
-                    </span>
-                  </td>
-                  <td>{item.usuario_nombre}</td>
-                  <td>{item.policia_nombre || 'Sin asignar'}</td>
-                  <td>
-                    {(isAdmin || isPolice) && (
-                      <select
-                        value={item.estado}
-                        onChange={(e) =>
-                          updateEstado(item.id_incidencia, e.target.value)
-                        }
-                      >
-                        <option value="PENDIENTE">PENDIENTE</option>
-                        <option value="EN_ATENCION">EN_ATENCION</option>
-                        <option value="ATENDIDA">ATENDIDA</option>
-                        <option value="DESCARTADA">DESCARTADA</option>
-                      </select>
-                    )}
-
-                    {isAdmin && (
-                      <select
-                        value={item.policia_asignado || ''}
-                        onChange={(e) =>
-                          asignarPolicia(item.id_incidencia, e.target.value)
-                        }
-                      >
-                        <option value="">Asignar policía</option>
-
-                        {policias.map((p) => (
-                          <option key={p.id_usuario} value={p.id_usuario}>
-                            {p.nombre}
-                          </option>
-                        ))}
-                      </select>
-                    )}
-
-                    {isCitizen && <span>Solo consulta de estado</span>}
-                  </td>
-                </tr>
-              ))}
-
-              {incidenciasVisibles.length === 0 && (
-                <tr>
-                  <td colSpan="8">
-                    No hay registros disponibles para este usuario.
-                  </td>
-                </tr>
-              )}
-            </tbody>
-          </table>
-        </div>
-      </section>
+      <IncidencesTable
+        isAdmin={isAdmin}
+        isPolice={isPolice}
+        isCitizen={isCitizen}
+        incidenciasVisibles={incidenciasVisibles}
+        policias={policias}
+        updateEstado={updateEstado}
+        asignarPolicia={asignarPolicia}
+        generarReporte={generarReporte}
+      />
 
       <div className="main-grid">
-        {isAdmin && (
-          <section className="panel">
-            <h2>Gestión de usuarios</h2>
-            <p className="hint">
-              Función exclusiva del Administrador según el diagrama del sistema.
-            </p>
+        {isAdmin && <UserManagementPanel usuarios={usuarios} />}
 
-            <div className="cards-list">
-              {usuarios.map((u) => (
-                <div className="mini-card" key={u.id_usuario}>
-                  <strong>{u.nombre}</strong>
-                  <span>{u.correo}</span>
-                  <em>{u.rol}</em>
-                </div>
-              ))}
-            </div>
-          </section>
-        )}
-
-        {(isAdmin || isPolice) && (
-          <section className="panel">
-            <h2>Reportes generados</h2>
-            <p className="hint">
-              Consulta de reportes de seguridad para control y seguimiento.
-            </p>
-
-            <div className="cards-list">
-              {reportes.map((r) => (
-                <div className="mini-card" key={r.id_reporte}>
-                  <strong>Reporte #{r.id_reporte}</strong>
-                  <span>{new Date(r.fecha_generacion).toLocaleString()}</span>
-                  <p>{r.detalle}</p>
-                </div>
-              ))}
-
-              {reportes.length === 0 && (
-                <div className="mini-card">
-                  <strong>Sin reportes</strong>
-                  <span>Aún no se generaron reportes.</span>
-                </div>
-              )}
-            </div>
-          </section>
-        )}
+        {(isAdmin || isPolice) && <ReportsPanel reportes={reportes} />}
       </div>
 
       {isAdmin && (
-        <section className="panel payment-panel">
-          <h2>Pasarela de pago Flow</h2>
-
-          <p>
-            Pago real mediante Flow para mantenimiento de la página. No altera las tablas EUsuario,
-            EIncidencia ni EReporte.
-          </p>
-
-          <button className="primary-button" onClick={createPayment}>
-            Pagar mantenimiento S/ 1
-          </button>
-
-          {payment && (
-            <div className="payment-box">
-              <p>
-                <strong>Proveedor:</strong> {payment.provider}
-              </p>
-
-              <p>
-                <strong>Sesión:</strong> {payment.session_id}
-              </p>
-
-              <p>
-                <strong>Estado:</strong> {payment.status}
-              </p>
-
-              {payment.status === 'created' && (
-                <button className="ghost-button" onClick={confirmPayment}>
-                  Confirmar pago
-                </button>
-              )}
-            </div>
-          )}
-        </section>
+        <PaymentPanel
+          payment={payment}
+          createPayment={createPayment}
+          confirmPayment={confirmPayment}
+        />
       )}
     </section>
   );
